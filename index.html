@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#0f0c24" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Cuddle to Kaiju 3D</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff8a3d'/%3E%3Cstop offset='100%25' stop-color='%23ff477e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23120e2c'/%3E%3Ccircle cx='32' cy='34' r='20' fill='url(%23g)'/%3E%3Cpolygon points='22,18 26,8 30,18' fill='%23ffd166'/%3E%3Cpolygon points='34,18 38,8 42,18' fill='%23ffd166'/%3E%3Ccircle cx='25' cy='32' r='4.5' fill='%23120e2c'/%3E%3Ccircle cx='39' cy='32' r='4.5' fill='%23120e2c'/%3E%3Ccircle cx='26.5' cy='30.5' r='1.7' fill='%23fff'/%3E%3Ccircle cx='40.5' cy='30.5' r='1.7' fill='%23fff'/%3E%3Cpath d='M25 42q7 5 14 0' fill='none' stroke='%23120e2c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Full-screen 3D Game Canvas -->
+  <div id="game-canvas-container" aria-label="Cuddle to Kaiju 3D Arena"></div>
+
+  <!-- Lobby Overlay -->
+  <div id="lobby-overlay" class="overlay">
+    <div class="lobby-shell">
+      <header class="lobby-header">
+        <div class="brand">
+          <div class="brand-badge">3D ARENA BRAWLER</div>
+          <h1 class="brand-title">Cuddle to Kaiju</h1>
+          <p class="brand-sub">Start adorable. Feast &amp; evolve. Clash in the Volcanic Colosseum.</p>
+        </div>
+        <div class="header-pills">
+          <div id="gamepad-badge" class="status-pill pad-off" title="Controller Status">
+            <span class="pill-dot"></span>
+            <span id="gamepad-badge-text">No Pad</span>
+          </div>
+          <button id="lobby-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound" title="Mute / Unmute">
+            🔊
+          </button>
+        </div>
+      </header>
+
+      <main class="lobby-grid">
+        <!-- Live 3D Creature Preview Panel -->
+        <section class="glass-card preview-card" aria-label="Creature Preview">
+          <div class="preview-stage-wrap">
+            <canvas id="preview-canvas"></canvas>
+            <div class="preview-glow-ring" aria-hidden="true"></div>
+            <div class="stage-pills" role="group" aria-label="Preview Evolution Stage">
+              <button class="stage-pill active" type="button" data-stage="1">1 · Cute</button>
+              <button class="stage-pill" type="button" data-stage="2">2 · Juvenile</button>
+              <button class="stage-pill" type="button" data-stage="3">3 · Kaiju</button>
+            </div>
+          </div>
+
+          <div class="preview-info">
+            <div class="preview-title-row">
+              <div>
+                <h2 id="preview-creature-name">Spire-Back</h2>
+                <div id="preview-stage-name" class="preview-stage-name">Pebble Beardie</div>
+              </div>
+              <span id="preview-role-badge" class="role-badge">Tank Destroyer</span>
+            </div>
+            <p id="preview-tagline" class="preview-tagline"></p>
+            <div id="preview-abilities" class="preview-abilities"></div>
+          </div>
+        </section>
+
+        <!-- Controls / Class Select / Multiplayer Panel -->
+        <section class="glass-card config-card" aria-label="Match Configuration">
+          <div class="section-block config-top-row">
+            <div class="nickname-block">
+              <label for="nickname-input" class="section-label">Nickname <span class="label-opt">(optional)</span></label>
+              <input
+                id="nickname-input"
+                class="nickname-input"
+                type="text"
+                maxlength="16"
+                autocomplete="nickname"
+                spellcheck="false"
+                placeholder="Class name"
+                aria-label="Player Nickname"
+              />
+            </div>
+            <div class="speed-block">
+              <div class="section-label">Match Speed</div>
+              <div id="speed-toggle" class="speed-toggle" role="group" aria-label="Match Speed">
+                <button class="speed-btn active" type="button" data-speed="standard">
+                  <span class="speed-title">Standard</span>
+                  <span class="speed-sub">18 min</span>
+                </button>
+                <button class="speed-btn" type="button" data-speed="turbo">
+                  <span class="speed-title">Turbo</span>
+                  <span class="speed-sub">5 min</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-label">Choose Your Creature</div>
+            <div id="class-grid" class="class-grid" role="group" aria-label="Creature Classes"></div>
+          </div>
+
+          <div class="section-block actions-block">
+            <button id="btn-solo" class="btn btn-primary btn-lg" type="button">
+              <span>SOLO VS BOT</span>
+            </button>
+            <div class="mp-btn-row">
+              <button id="btn-host" class="btn btn-secondary" type="button">HOST GAME</button>
+              <button id="btn-join-toggle" class="btn btn-secondary" type="button">JOIN GAME</button>
+            </div>
+          </div>
+
+          <!-- Multiplayer Host/Join Drawer -->
+          <div id="mp-panel" class="mp-panel hidden" aria-live="polite">
+            <!-- Host View -->
+            <div id="host-panel" class="mp-subpanel hidden">
+              <div class="mp-row-between">
+                <div>
+                  <div class="mp-label">Room Code</div>
+                  <div id="host-room-code" class="room-code">----</div>
+                </div>
+                <button id="btn-copy-link" class="btn btn-chip" type="button">Copy Link</button>
+              </div>
+              <div id="host-peer-info" class="mp-meta">Waiting for rival to connect…</div>
+              <button id="btn-host-start" class="btn btn-accent hidden" type="button">
+                START MATCH
+              </button>
+            </div>
+
+            <!-- Join View -->
+            <div id="join-panel" class="mp-subpanel hidden">
+              <div class="mp-label">Enter 4-Letter Room Code</div>
+              <div class="join-input-row">
+                <input
+                  id="join-code-input"
+                  class="code-input"
+                  type="text"
+                  maxlength="4"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  placeholder="ABCD"
+                  aria-label="Room Code"
+                />
+                <button id="btn-join-connect" class="btn btn-accent" type="button">JOIN</button>
+              </div>
+            </div>
+
+            <button id="btn-mp-cancel" class="mp-cancel-link" type="button">Close Multiplayer</button>
+          </div>
+
+          <div id="lobby-status" class="lobby-status" role="status" aria-live="polite">
+            Pick a creature and dive into the island!
+          </div>
+
+          <div class="controls-hint">
+            <span><kbd>WASD</kbd> Move</span>
+            <span><kbd>Space</kbd> Jump</span>
+            <span><kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> Abilities</span>
+            <span><kbd>Drag</kbd> / <kbd>←→</kbd> Look</span>
+            <span>🎮 Gamepad Ready</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- In-Match HUD Overlay -->
+  <div id="hud-overlay" class="overlay hidden" aria-hidden="true">
+    <div class="hud-top">
+      <!-- Local Player Card -->
+      <div id="hud-local-card" class="hud-player-card hud-local">
+        <div class="hud-card-head">
+          <div class="hud-name-wrap">
+            <span class="hud-player-tag">YOU</span>
+            <span id="hud-local-name" class="hud-player-name">Spire-Back</span>
+          </div>
+          <span id="hud-local-stage" class="hud-stage-badge">S1 · Cute</span>
+        </div>
+        <div class="hp-bar-track">
+          <div id="hud-local-hp-fill" class="hp-bar-fill"></div>
+          <span id="hud-local-hp-text" class="hp-bar-text">130 / 130</span>
+        </div>
+        <div class="hud-card-foot">
+          <div id="hud-local-stocks" class="stock-pips" aria-label="Your Stocks">
+            <span class="stock-pip active"></span>
+            <span class="stock-pip active"></span>
+            <span class="stock-pip active"></span>
+          </div>
+          <span id="hud-local-buff" class="buff-chip hidden">⚡ BUFF</span>
+        </div>
+      </div>
+
+      <!-- Central Timer / Phase / Storm -->
+      <div id="hud-center" class="hud-center-card">
+        <div id="hud-phase" class="hud-phase-label">PHASE 1: FEEDING FRENZY</div>
+        <div id="hud-timer" class="hud-timer">05:00</div>
+        <div id="hud-storm" class="hud-storm-chip hidden">
+          <span class="storm-dot"></span>
+          <span id="hud-storm-text">STORM CLOSING</span>
+        </div>
+      </div>
+
+      <!-- Remote Player Card + Utilities -->
+      <div class="hud-right-cluster">
+        <div id="hud-remote-card" class="hud-player-card hud-remote">
+          <div class="hud-card-head">
+            <span id="hud-remote-stage" class="hud-stage-badge">S1 · Cute</span>
+            <div class="hud-name-wrap right">
+              <span id="hud-remote-name" class="hud-player-name">Rumble-Ape</span>
+              <span id="hud-remote-tag" class="hud-player-tag">BOT</span>
+            </div>
+          </div>
+          <div class="hp-bar-track">
+            <div id="hud-remote-hp-fill" class="hp-bar-fill hp-remote"></div>
+            <span id="hud-remote-hp-text" class="hp-bar-text">140 / 140</span>
+          </div>
+          <div class="hud-card-foot right">
+            <div id="hud-remote-stocks" class="stock-pips" aria-label="Rival Stocks">
+              <span class="stock-pip active"></span>
+              <span class="stock-pip active"></span>
+              <span class="stock-pip active"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-util-row">
+          <div id="hud-status-pill" class="hud-status-pill">-- FPS</div>
+          <button id="hud-mute-btn" class="icon-btn sm" type="button" aria-label="Toggle Sound">🔊</button>
+          <button id="hud-leave-btn" class="btn-leave" type="button">LEAVE</button>
+        </div>
+        <canvas id="minimap" width="150" height="150" aria-label="Arena Radar Minimap"></canvas>
+      </div>
+    </div>
+
+    <!-- Dynamic Center Event Banner -->
+    <div id="event-banner" class="event-banner hidden" aria-live="assertive">
+      <div id="event-banner-text" class="event-banner-text"></div>
+      <div id="event-banner-sub" class="event-banner-sub"></div>
+    </div>
+
+    <!-- Bottom HUD: XP Evolution Bar + 3 Ability Slots -->
+    <div class="hud-bottom">
+      <div class="abilities-bar">
+        <div id="ab-slot-1" class="ability-slot ready">
+          <div class="ab-cooldown-overlay"></div>
+          <span class="ab-icon" id="ab-icon-1">🦷</span>
+          <div class="ab-meta">
+            <span class="ab-name" id="ab-name-1">Crunch</span>
+            <span class="ab-keys" id="ab-keys-1">Q/1 · X</span>
+          </div>
+          <span class="ab-cd-text" id="ab-cd-1"></span>
+        </div>
+
+        <div id="ab-slot-2" class="ability-slot ready">
+          <div class="ab-cooldown-overlay"></div>
+          <span class="ab-icon" id="ab-icon-2">🔥</span>
+          <div class="ab-meta">
+            <span class="ab-name" id="ab-name-2">Beam</span>
+            <span class="ab-keys" id="ab-keys-2">E/2 · B</span>
+          </div>
+          <span class="ab-cd-text" id="ab-cd-2"></span>
+        </div>
+
+        <div id="ab-slot-3" class="ability-slot ready">
+          <div class="ab-cooldown-overlay"></div>
+          <span class="ab-icon" id="ab-icon-3">💥</span>
+          <div class="ab-meta">
+            <span class="ab-name" id="ab-name-3">Slam</span>
+            <span class="ab-keys" id="ab-keys-3">R/3 · Y</span>
+          </div>
+          <span class="ab-cd-text" id="ab-cd-3"></span>
+        </div>
+      </div>
+
+      <div id="xp-bar-wrap" class="xp-bar-wrap">
+        <div class="xp-track">
+          <div id="xp-fill" class="xp-fill"></div>
+          <span class="xp-marker" style="left: 0%">S1</span>
+          <span class="xp-marker" style="left: 35.7%">S2</span>
+          <span class="xp-marker" style="left: 100%">S3</span>
+        </div>
+        <div class="xp-caption">
+          <span id="xp-stage-label">Stage 1 · Cute</span>
+          <span id="xp-value-label">0 / 100 XP</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touch-controls" class="hidden" aria-hidden="true">
+    <div id="touch-look-zone"></div>
+
+    <div id="joystick-base" aria-label="Move Joystick">
+      <div id="joystick-thumb"></div>
+    </div>
+
+    <div class="touch-buttons">
+      <button id="btn-ab1" class="touch-btn touch-ab1" type="button" aria-label="Ability 1">
+        <svg class="cd-ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="cd-ring-track" cx="32" cy="32" r="28" />
+          <circle id="cd-ring-ab1" class="cd-ring-fill" cx="32" cy="32" r="28" />
+        </svg>
+        <span id="touch-icon-ab1" class="touch-btn-icon">🦷</span>
+        <span class="touch-btn-label">1</span>
+      </button>
+
+      <button id="btn-ab2" class="touch-btn touch-ab2" type="button" aria-label="Ability 2">
+        <svg class="cd-ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="cd-ring-track" cx="32" cy="32" r="28" />
+          <circle id="cd-ring-ab2" class="cd-ring-fill" cx="32" cy="32" r="28" />
+        </svg>
+        <span id="touch-icon-ab2" class="touch-btn-icon">🔥</span>
+        <span class="touch-btn-label">2</span>
+      </button>
+
+      <button id="btn-ab3" class="touch-btn touch-ab3" type="button" aria-label="Ability 3">
+        <svg class="cd-ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="cd-ring-track" cx="32" cy="32" r="28" />
+          <circle id="cd-ring-ab3" class="cd-ring-fill" cx="32" cy="32" r="28" />
+        </svg>
+        <span id="touch-icon-ab3" class="touch-btn-icon">💥</span>
+        <span class="touch-btn-label">3</span>
+      </button>
+
+      <button id="btn-jump" class="touch-btn touch-jump" type="button" aria-label="Jump">
+        <span class="touch-btn-icon">⬆</span>
+        <span class="touch-btn-label">JUMP</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Victory / Rematch Overlay -->
+  <div id="victory-overlay" class="overlay hidden" aria-hidden="true">
+    <div class="glass-card victory-card">
+      <div id="victory-kicker" class="victory-kicker">KAIJU SHOWDOWN COMPLETE</div>
+      <h2 id="victory-title" class="victory-title">VICTORY!</h2>
+      <p id="victory-subtitle" class="victory-subtitle">Spire-Back claimed the Volcanic Colosseum!</p>
+
+      <div id="victory-stats" class="victory-stats"></div>
+
+      <div class="victory-actions">
+        <button id="btn-rematch" class="btn btn-primary btn-lg" type="button">REMATCH</button>
+        <button id="btn-back-lobby" class="btn btn-secondary" type="button">BACK TO LOBBY</button>
+      </div>
+      <div id="victory-status" class="victory-status" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
